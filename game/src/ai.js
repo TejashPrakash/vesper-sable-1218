@@ -31,3 +31,14 @@ export function formatIntent(rivalHand, wax = 3) {
   const names = cards.map((card) => card.name).join(' + ');
   return `Sable next: ${names} = ${power} power`;
 }
+
+// One-line counter suggestion for the rival's planned play
+export function formatCounter(rivalHand, wax = 3) {
+  const { cards } = computeRivalIntent(rivalHand, wax);
+  if (!cards.length) return 'Counters: press the attack';
+  if (cards.some((card) => card.suit === 'WAX')) return 'Counters: hold a Thorn card';
+  if (cards.some((card) => card.suit === 'INK')) return 'Counters: end the turn early';
+  if (cards.some((card) => card.suit === 'KEY')) return 'Counters: race with WAX';
+  if (cards.some((card) => card.suit === 'THORN')) return 'Counters: out-power with WAX';
+  return 'Counters: hold a Thorn card';
+}

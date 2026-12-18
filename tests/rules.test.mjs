@@ -1,5 +1,5 @@
 import { ok, strictEqual } from 'node:assert';
-import { initGame, playCard, endTurn, checkGameOver, drawCard, getState } from '../game/src/rules.js';
+import { initGame, playCard, endTurn, checkGameOver, drawCard, getCombos, getState } from '../game/src/rules.js';
 
 let passed = 0;
 let failed = 0;
@@ -160,6 +160,43 @@ test('THORN pair gives +1 life', () => {
   
   const s2 = getState();
   ok(s2.playerSeals === 19, `gained +1 life from THORN pair, seals now ${s2.playerSeals}`);
+});
+
+test('getCombos lists active suit pairs and their bonuses', () => {
+  putCardsInHand([
+    { id: 0, name: 'WAX1', suit: 'WAX', cost: 1, power: 2, rule: 'Force.', motif: 'seal' },
+    { id: 3, name: 'WAX2', suit: 'WAX', cost: 1, power: 1, rule: 'Force.', motif: 'ring' },
+    { id: 5, name: 'INK1', suit: 'INK', cost: 1, power: 1, rule: 'Draw.', motif: 'drop' },
+    { id: 6, name: 'INK2', suit: 'INK', cost: 1, power: 2, rule: 'Draw.', motif: 'quill' }
+  ]);
+  const s = getState();
+  s.wax = 4;
+  playCard(0);
+  assertEqual(getCombos(s).length, 0, 'single card is not a combo');
+  playCard(0);
+  playCard(0);
+  playCard(0);
+  const combos = getCombos(s);
+  assertEqual(combos.length, 2);
+  assertEqual(combos.find((c) => c.suit === 'WAX').label, 'WAX PAIR +2 POWER');
+  assertEqual(combos.find((c) => c.suit === 'INK').label, 'INK PAIR DRAW 1');
+});
+
+test('getCombos reports a suit pair once even with a third card', () => {
+  putCardsInHand([
+    { id: 0, name: 'WAX1', suit: 'WAX', cost: 1, power: 2, rule: 'Force.', motif: 'seal' },
+    { id: 1, name: 'WAX2', suit: 'WAX', cost: 1, power: 2, rule: 'Force.', motif: 'crown' },
+    { id: 2, name: 'WAX3', suit: 'WAX', cost: 1, power: 2, rule: 'Force.', motif: 'scroll' }
+  ]);
+  const s = getState();
+  s.wax = 4;
+  playCard(0);
+  playCard(0);
+  playCard(0);
+  const waxCombos = getCombos(s).filter((c) => c.suit === 'WAX');
+  assertEqual(waxCombos.length, 1);
+  assertEqual(waxCombos[0].bonus, '+2 POWER');
+  assertEqual(getCombos(s, 'rival').length, 0);
 });
 
 test('deck shuffle when empty', () => {

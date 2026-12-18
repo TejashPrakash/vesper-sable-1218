@@ -29,6 +29,8 @@ export function initGame(rivalSeals = 18) {
     gameOver: false,
     winner: null,
     rivalIntent: '',
+    _nextWaxBonus: 0,
+    _rivalWaxBonus: 0,
   };
   dealHands();
   gameState.rivalDeck = [...deck];
@@ -113,7 +115,8 @@ function applySuitBonus(suit, isPlayer) {
   } else if (suit === 'INK') {
     drawCard(isPlayer);
   } else if (suit === 'KEY') {
-    gameState._keyPairThisTurn = true;
+    if (isPlayer) gameState._nextWaxBonus = (gameState._nextWaxBonus || 0) + 1;
+    else gameState._rivalWaxBonus = (gameState._rivalWaxBonus || 0) + 1;
   } else if (suit === 'THORN') {
     if (isPlayer) gameState.playerSeals += 1;
     else gameState.rivalSeals += 1;
@@ -156,6 +159,9 @@ export function endTurn() {
   gameState.rivalSeals -= playerPower;
   gameState.playerSeals -= rivalPower;
 
+  const rivalWax = gameState._rivalWaxBonus || 0;
+  gameState._rivalWaxBonus = 0;
+
   gameState.dispatchLine = [];
   gameState.rivalDispatchLine = [];
   gameState.cardsPlayedThisTurn = [];
@@ -164,7 +170,7 @@ export function endTurn() {
   drawCard(true);
   drawCard(false);
 
-  gameState.wax = WAX_PER_TURN;
+  gameState.wax = WAX_PER_TURN + rivalWax;
 
   gameState.turn += 1;
 
@@ -228,9 +234,35 @@ export function takeRivalTurn() {
   checkGameOver();
 
   if (!gameState.gameOver) {
-    gameState.wax = WAX_PER_TURN;
+    const playerWax = gameState._nextWaxBonus || 0;
+    gameState._nextWaxBonus = 0;
+    gameState.wax = WAX_PER_TURN + playerWax;
     gameState.rivalIntent = '';
   }
+}
+
+const COMBO_BONUSES = {
+  WAX: '+2 POWER',
+  INK: 'DRAW 1',
+  KEY: '+1 WAX NEXT TURN',
+  THORN: '+1 SEAL'
+};
+
+// Active suit-pair combos for one side's dispatch line this turn
+export function getCombos(state = gameState, player = 'player') {
+  if (!state) return [];
+  const line = player === 'rival' ? state.rivalDispatchLine : state.dispatchLine;
+  if (!Array.isArray(line)) return [];
+  const counts = {};
+  for (const card of line) {
+    if (card && card.suit) counts[card.suit] = (counts[card.suit] || 0) + 1;
+  }
+  return Object.keys(COMBO_BONUSES)
+    .filter((suit) => (counts[suit] || 0) >= 2)
+    .map((suit) => {
+      const bonus = COMBO_BONUSES[suit];
+      return { suit, name: `${suit} PAIR`, bonus, label: `${suit} PAIR ${bonus}` };
+    });
 }
 
 // Expose internal state

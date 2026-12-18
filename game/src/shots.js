@@ -1,6 +1,7 @@
 // VESPER & SABLE - deterministic ?shot= scenes (title, play, win, loss)
 import { initGame, playerEndTurn, playCard, getState, setRandom } from './rules.js';
 import { RIVALS } from './config.js';
+import { CARD_DEFS } from './cards.js';
 import { createRandom } from './random.js';
 
 let shotScene = 'title';
@@ -62,19 +63,34 @@ export function playShot() {
     playLowestIdCard();
     playerEndTurn();
   }
-  const state = getState();
-  if (!state.gameOver) playLowestIdCard();
   const s = getState();
 
-  // Showcase set piece: your 11 vs rival 13, turn 4, one card each line, four-card hand.
+  // Showcase set piece: your 11 vs rival 13, turn 4, WAX pair active in your line,
+  // two rival dispatches, four-card hand and one wax left.
   s.playerSeals = 11;
   s.rivalSeals = 13;
   s.turn = 3;
   s.gameOver = false;
   s.winner = null;
   if (s.rivalHand.length > 5) s.rivalHand = s.rivalHand.slice(0, 5);
-  if (s.rivalDispatchLine.length > 2) s.rivalDispatchLine = s.rivalDispatchLine.slice(0, 2);
-  if (s.dispatchLine.length > 1) s.dispatchLine = s.dispatchLine.slice(0, 1);
+  while (s.rivalHand.length < 5) {
+    s.rivalHand.push({ ...CARD_DEFS[5 + s.rivalHand.length] });
+  }
+  s.rivalDispatchLine = [{ ...CARD_DEFS[1] }, { ...CARD_DEFS[15] }];
+
+  s.dispatchLine = [];
+  s.cardsPlayedThisTurn = (s.cardsPlayedThisTurn || []).filter((entry) => entry.player !== 'player');
+  s.wax = 3;
+  s.hand = [
+    { ...CARD_DEFS[0] },   // Sealed Edict (WAX, cost 1)
+    { ...CARD_DEFS[3] },   // Signet Ring (WAX, cost 1)
+    { ...CARD_DEFS[18] },  // Bell Toll
+    { ...CARD_DEFS[5] },   // Ink Drop
+    { ...CARD_DEFS[14] },  // Thorn Sprig
+    { ...CARD_DEFS[20] }   // Owl Courier
+  ];
+  playCard(0, true);
+  playCard(0, true);
 
   window.__shotScene = 'play';
   return 'table';

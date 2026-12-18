@@ -1,23 +1,7 @@
-// VESPER & SABLE - tween, easing, particles (dust, confetti, popups) and shake
-import { PALETTE, SUITS } from './config.js';
-import { createRandom } from './random.js';
-
-export const clamp01 = (t) => Math.max(0, Math.min(1, t));
-export const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
-export const easeInOutQuad = (t) => {
-  const k = clamp01(t);
-  return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-};
-export const easeOutBack = (t) => {
-  const k = clamp01(t);
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
-};
-
-export function tween(from, to, progress, ease = easeOutCubic) {
-  return from + (to - from) * ease(progress);
-}
+// VESPER & SABLE - dust motes, confetti, damage popups
+import { PALETTE, SUITS } from '../config.js';
+import { createRandom } from '../random.js';
+import { clamp01, easeOutCubic } from './tween.js';
 
 // ---- Dust motes ----
 export function createDust(count = 46, seed = 1) {
@@ -119,16 +103,4 @@ export function drawPopups(ctx, list, now) {
     ctx.fillText(p.text, p.x, y);
   }
   ctx.restore();
-}
-
-// ---- Shake ----
-export function shakeOffset(now, start, durationMs = 400, amplitude = 7) {
-  if (!start) return { x: 0, y: 0 };
-  const k = (now - start) / durationMs;
-  if (k < 0 || k >= 1) return { x: 0, y: 0 };
-  const decay = 1 - k;
-  return {
-    x: Math.sin(k * Math.PI * 9) * amplitude * decay,
-    y: Math.cos(k * Math.PI * 7) * amplitude * 0.5 * decay
-  };
 }
