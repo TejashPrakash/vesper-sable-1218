@@ -2,6 +2,7 @@
 import { PALETTE, SUITS, FONT_FAMILY, FONT_UI } from '../config.js';
 import { TAU, rgba, roundRectPath, drawRoundRect } from './primitives.js';
 import { drawSuitEmblem, drawPostmark } from './suits.js';
+import { drawMotif } from './motifs.js';
 import { drawMoth } from './crest.js';
 
 function wrapLines(ctx, text, maxWidth, maxLines) {
@@ -98,9 +99,9 @@ export function drawCardFace(ctx, card, x, y, width = 150, height = 210, opts = 
   // top-right small suit shape (24px)
   drawSuitEmblem(ctx, card.suit, 124, 24, 24, color);
 
-  // upper-middle emblem 44px + ink postmark stamp motif
-  drawSuitEmblem(ctx, card.suit, 66, 88, 44, color);
-  drawPostmark(ctx, 106, 75, 22, PALETTE.ink, 0.32);
+  // upper-middle: faint postmark ring behind the card's own 52px motif
+  drawPostmark(ctx, 79, 79, 54, PALETTE.ink, 0.16);
+  drawMotif(ctx, card, 75, 82, 52, color);
 
   // card name bold Georgia 15px, max 2 lines, centred around y=132
   ctx.textAlign = 'center';
