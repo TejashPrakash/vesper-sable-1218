@@ -66,7 +66,7 @@ export function playShot() {
   const s = getState();
 
   // Showcase set piece: your 11 vs rival 13, turn 4, WAX pair active in your line,
-  // two rival dispatches, four-card hand and one wax left.
+  // two rival dispatches, five-card hand and one wax left.
   s.playerSeals = 11;
   s.rivalSeals = 13;
   s.turn = 3;
@@ -87,7 +87,8 @@ export function playShot() {
     { ...CARD_DEFS[18] },  // Bell Toll
     { ...CARD_DEFS[5] },   // Ink Drop
     { ...CARD_DEFS[14] },  // Thorn Sprig
-    { ...CARD_DEFS[20] }   // Owl Courier
+    { ...CARD_DEFS[20] },  // Owl Courier
+    { ...CARD_DEFS[7] }    // Inkwell
   ];
   playCard(0, true);
   playCard(0, true);

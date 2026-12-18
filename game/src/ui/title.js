@@ -1,9 +1,31 @@
 // VESPER & SABLE - title screen drawing
 import { PALETTE, FONT_FAMILY, FONT_UI } from '../config.js';
+import { CARD_DEFS } from '../cards.js';
 import * as art from '../art.js';
 import { drawDust } from '../fx/particles.js';
 import { drawButton, drawCenteredText, drawSpacedText } from './widgets.js';
 import { BUTTONS } from './view.js';
+
+function drawTitleFan(ctx) {
+  const cards = [CARD_DEFS[1], CARD_DEFS[7], CARD_DEFS[20]]; // Wax Crown, Inkwell, Owl Courier
+  const w = 130;
+  const h = 182;
+  const tilt = 12 * Math.PI / 180;
+  const fan = [
+    { dx: -92, rot: -tilt },
+    { dx: 0, rot: 0 },
+    { dx: 92, rot: tilt }
+  ];
+  // Lowest centre that keeps the tilted outer cards' top edge at or below y=660.
+  const outerHalfHeight = (h / 2) * Math.cos(tilt) + (w / 2) * Math.sin(tilt);
+  const centerY = Math.ceil(660 + outerHalfHeight);
+  ctx.save();
+  ctx.globalAlpha = 0.82;
+  for (const i of [0, 2, 1]) {
+    art.drawCardFace(ctx, cards[i], 640 + fan[i].dx - w / 2, centerY - h / 2, w, h, { rotation: fan[i].rot });
+  }
+  ctx.restore();
+}
 
 export function drawTitleScreen(ctx, view, time = 0) {
   art.drawNightBackground(ctx);
@@ -52,6 +74,16 @@ export function drawTitleScreen(ctx, view, time = 0) {
   ctx.fillText("First to drop the rival's seals wins.", 640, 520);
   ctx.restore();
 
+  drawTitleFan(ctx);
+
+  // bottom scrim keeps the footer hints clear of the card fan
+  const scrim = ctx.createLinearGradient(0, 762, 0, 800);
+  scrim.addColorStop(0, 'rgba(5,8,18,0)');
+  scrim.addColorStop(0.35, 'rgba(5,8,18,0.82)');
+  scrim.addColorStop(1, 'rgba(5,8,18,0.96)');
+  ctx.fillStyle = scrim;
+  ctx.fillRect(0, 762, 1280, 38);
+
   drawButton(ctx, BUTTONS.begin, 'Begin the Night Round', {
     hovered: view.hoverButton === 'begin',
     font: `bold 24px ${FONT_FAMILY}`,
@@ -61,6 +93,6 @@ export function drawTitleScreen(ctx, view, time = 0) {
   drawCenteredText(
     ctx,
     'Click a card or press 1-5 to play \u00b7 Space ends the turn \u00b7 R restarts \u00b7 Esc title',
-    640, 748, `14px ${FONT_UI}`, art.rgba(PALETTE.cream, 0.55)
+    640, 786, `14px ${FONT_UI}`, art.rgba(PALETTE.cream, 0.62)
   );
 }
