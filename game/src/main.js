@@ -1,18 +1,20 @@
-// VESPER & SABLE - Main Game Entry Point
-import { initUI, setScreen, draw } from './ui.js';
+// VESPER & SABLE - boot, game loop and ?shot= scenes
+import { initUI, setScreen } from './ui.js';
+import { createRenderer } from './render.js';
 import { runShot } from './shots.js';
 
 function boot() {
   const canvas = document.getElementById('canvas');
   initUI(canvas);
+  const renderer = createRenderer(canvas);
 
   const screen = runShot();
   setScreen(screen);
-  draw();
+  renderer.draw();
   window.__shotReady = true;
 
   function frame() {
-    draw();
+    renderer.draw();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

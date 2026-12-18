@@ -1,4 +1,4 @@
-// VESPER & SABLE - Game Configuration
+// VESPER & SABLE - constants: canvas, palette, sizes, timings, rivals
 export const CANVAS = { width: 1280, height: 800 };
 export const STEP = 1 / 60;
 
@@ -8,35 +8,33 @@ export const WAX_PER_TURN = 3;
 export const DECK_SIZE = 24;
 
 export const SUITS = {
-  WAX: { name: 'WAX', color: '#c41e3a', glow: '#ff4455', emblem: 'seal' },
-  INK: { name: 'INK', color: '#1a3a6e', glow: '#3377cc', emblem: 'drop' },
-  KEY: { name: 'KEY', color: '#c9a83c', glow: '#e8d44f', emblem: 'key' },
-  THORN: { name: 'THORN', color: '#2d6b2d', glow: '#4aad4a', emblem: 'thorn' }
+  WAX: { name: 'WAX', color: '#c8372d', glow: '#e35a4d', emblem: 'seal' },
+  INK: { name: 'INK', color: '#2a5db0', glow: '#4f8ce0', emblem: 'drop' },
+  KEY: { name: 'KEY', color: '#c9971c', glow: '#e3b341', emblem: 'key' },
+  THORN: { name: 'THORN', color: '#2f8f5b', glow: '#4db57a', emblem: 'thorn' }
 };
 
 export const PALETTE = {
-  midnight: '#0a0e1a',
-  midnightDeep: '#060810',
-  desk: '#1a1210',
-  deskLight: '#2a1a15',
-  lamp: '#ffd47a',
-  lampGlow: '#ffb840',
-  gold: '#d4a828',
-  goldBright: '#f0c840',
-  crimson: '#c41e3a',
-  violet: '#5a2d7a',
-  teal: '#1a7a7a',
-  green: '#2d6b2d',
-  parchment: '#e8dcc8',
-  parchmentDark: '#c8b898',
-  wax: '#c41e3a',
-  ink: '#1a3a6e',
-  text: '#f5efe8',
-  textDim: '#a89888',
-  sealGold: '#e8c840',
-  damage: '#ff4444',
-  heal: '#44ff88',
-  combo: '#ffcc00'
+  midnightDeep: '#070b18',
+  midnight: '#0a1024',
+  midnightLight: '#182244',
+  lamp: '#ffb347',
+  lampSoft: '#ffd27a',
+  cream: '#f6eedb',
+  ink: '#1b1b2b',
+  rule: '#4a4a5a',
+  gold: '#e3b341',
+  goldLight: '#f6d77a',
+  goldDark: '#b9861f',
+  crimson: '#c8372d',
+  blue: '#2a5db0',
+  keyGold: '#c9971c',
+  green: '#2f8f5b',
+  violet: '#6d4aa8',
+  violetDeep: '#4b2f7a',
+  text: '#f6eedb',
+  textDim: '#a9a396',
+  backdrop: '#050812'
 };
 
 export const FONT_FAMILY = 'Georgia, "Times New Roman", serif';
@@ -50,37 +48,43 @@ export const TIMINGS = {
   shake: 0.4,
   comboBanner: 1.5,
   dustSpawn: 0.3,
-  cardHover: 0.1
+  cardHover: 0.1,
+  raySpin: 0.05
 };
 
 export const CARD = {
-  width: 140,
-  height: 200,
-  cornerRadius: 8,
-  fanOverlap: 40,
-  costSize: 36,
-  powerSize: 40,
-  nameSize: 16,
-  ruleSize: 13,
-  suitSize: 32
+  width: 150,
+  height: 210,
+  lineWidth: 132,
+  lineHeight: 184,
+  radius: 14,
+  costRadius: 17,
+  costSize: 26,
+  suitSize: 24,
+  emblemSize: 44,
+  nameSize: 15,
+  ruleSize: 11,
+  powerSize: 38,
+  backWidth: 84,
+  backHeight: 118,
+  fanSpacing: 128,
+  hoverLift: 18
 };
 
 export const LAYOUT = {
-  rivalNameY: 40,
-  rivalSealsY: 80,
-  rivalHandY: 120,
-  rivalDispatchY: 180,
-  centerY: 400,
-  playerDispatchY: 460,
-  playerSealsY: 580,
-  playerWaxY: 620,
-  playerHandY: 660,
-  endTurnBtnY: 720,
-  deckDiscardY: 740
+  topBar: { y: 0, height: 84 },
+  rivalHand: { y: 84, height: 66 },
+  rivalLine: { y: 150, height: 156 },
+  divider: { y: 306, height: 24 },
+  playerLine: { y: 330, height: 156 },
+  intent: { y: 486, height: 70 },
+  hand: { y: 556, height: 244 },
+  lineCard: { width: 108, height: 150 },
+  handCard: { width: 150, height: 210 }
 };
 
 export const RIVALS = [
-  { id: 0, name: 'Postmaster Wren', title: 'Novice Courier', seals: 14, difficulty: 'easy', color: '#6b5b8a' },
-  { id: 1, name: 'Postmaster Crowe', title: 'Veteran Courier', seals: 18, difficulty: 'medium', color: '#5a2d7a' },
-  { id: 2, name: 'Postmaster Sable', title: 'Master of the Night Post', seals: 22, difficulty: 'hard', color: '#3a1a5a' }
+  { id: 0, name: 'Postmaster Wren', title: 'Novice Courier', seals: 14, difficulty: 'easy', color: '#7a5bb5' },
+  { id: 1, name: 'Postmaster Crowe', title: 'Veteran Courier', seals: 18, difficulty: 'medium', color: '#6d4aa8' },
+  { id: 2, name: 'Postmaster Sable', title: 'Master of the Night Post', seals: 22, difficulty: 'hard', color: '#52327f' }
 ];
