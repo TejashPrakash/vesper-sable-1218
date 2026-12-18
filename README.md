@@ -1,3 +1,7 @@
+[![make.fun · best-card-game-20261218-0000](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/TejashPrakash/vesper-sable-1218/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/TejashPrakash/vesper-sable-1218/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+
 # VESPER & SABLE: Duel of the Night Post
 
 A two-player card game where rival night-courier guilds race to stamp last parcels before dawn.
@@ -55,7 +59,7 @@ Dispatch cards with:
 
 ## Screenshot Scenes
 
-Deterministic scenes via query string:
+The four finished screenshots live in `screenshots/` (title, table, win, loss). Deterministic scenes via query string:
 - `?shot=title&seed=1` - Title screen
 - `?shot=play&seed=1` - Mid-game (seals ~11 vs 13, cards in both lines)
 - `?shot=win&seed=1` - Victory screen
@@ -69,7 +73,7 @@ Each scene is deterministic for a given seed, reached by autopilot playing real 
 # Run tests
 node tests/rules.test.mjs
 
-# Serve locally
+# Serve locally (then open http://localhost:8080)
 node serve.ts
 
 # Build (copies to output directory)
