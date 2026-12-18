@@ -57,7 +57,7 @@ export function titleShot() {
 
 export function playShot() {
   parseQuery();
-  clearActiveBoon();
+  setActiveBoon('bright_lamp');
   seedGame(18);
 
   // Three scripted turns, then start turn four and play one dispatch.
@@ -68,7 +68,7 @@ export function playShot() {
   const s = getState();
 
   // Showcase set piece: your 11 vs rival 13, turn 4, WAX pair active in your line,
-  // two rival dispatches, five-card hand and one wax left.
+  // two rival dispatches, five-card hand and two wax left (4 with Bright Lamp).
   s.playerSeals = 11;
   s.rivalSeals = 13;
   s.turn = 3;
@@ -82,7 +82,7 @@ export function playShot() {
 
   s.dispatchLine = [];
   s.cardsPlayedThisTurn = (s.cardsPlayedThisTurn || []).filter((entry) => entry.player !== 'player');
-  s.wax = 3;
+  s.wax = 4;
   s.hand = [
     { ...CARD_DEFS[0] },   // Sealed Edict (WAX, cost 1)
     { ...CARD_DEFS[3] },   // Signet Ring (WAX, cost 1)

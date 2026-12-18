@@ -8,21 +8,53 @@ import { BUTTONS } from './view.js';
 
 function drawTitleFan(ctx) {
   const cards = [CARD_DEFS[1], CARD_DEFS[7], CARD_DEFS[20]]; // Wax Crown, Inkwell, Owl Courier
-  const w = 130;
-  const h = 182;
+  const w = 62;
+  const h = 87;
   const tilt = 12 * Math.PI / 180;
   const fan = [
-    { dx: -92, rot: -tilt },
+    { dx: -45, rot: -tilt },
     { dx: 0, rot: 0 },
-    { dx: 92, rot: tilt }
+    { dx: 45, rot: tilt }
   ];
-  // Lowest centre that keeps the tilted outer cards' top edge at or below y=660.
+  // Hold the tilted outer cards' top edge at y=634 (clear below the Begin button)
+  // so the full fan fits above the rule chips row.
   const outerHalfHeight = (h / 2) * Math.cos(tilt) + (w / 2) * Math.sin(tilt);
-  const centerY = Math.ceil(660 + outerHalfHeight);
+  const centerY = Math.ceil(634 + outerHalfHeight);
   ctx.save();
-  ctx.globalAlpha = 0.82;
+  ctx.globalAlpha = 0.88;
   for (const i of [0, 2, 1]) {
     art.drawCardFace(ctx, cards[i], 640 + fan[i].dx - w / 2, centerY - h / 2, w, h, { rotation: fan[i].rot });
+  }
+  ctx.restore();
+}
+
+const TITLE_RULE_CHIPS = [
+  '1. Draw 5 dispatch cards',
+  '2. Pairs of one suit and matching costs add power',
+  '3. Deliver more power than your rival to take a seal'
+];
+
+function drawRuleChips(ctx) {
+  const font = `12.5px ${FONT_UI}`;
+  const padX = 14;
+  const gap = 12;
+  const chipH = 28;
+  const y = 742;
+
+  ctx.save();
+  ctx.font = font;
+  const widths = TITLE_RULE_CHIPS.map((text) => Math.ceil(ctx.measureText(text).width) + padX * 2);
+  const totalW = widths.reduce((sum, w) => sum + w, 0) + gap * (widths.length - 1);
+  let x = Math.round(640 - totalW / 2);
+
+  for (let i = 0; i < TITLE_RULE_CHIPS.length; i++) {
+    const w = widths[i];
+    art.drawRoundRect(ctx, x, y, w, chipH, 14, 'rgba(8,14,32,0.84)', art.rgba(PALETTE.gold, 0.45), 1.1);
+    ctx.fillStyle = art.rgba(PALETTE.cream, 0.92);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(TITLE_RULE_CHIPS[i], x + w / 2, y + chipH / 2 + 0.5);
+    x += w + gap;
   }
   ctx.restore();
 }
@@ -76,13 +108,15 @@ export function drawTitleScreen(ctx, view, time = 0) {
 
   drawTitleFan(ctx);
 
-  // bottom scrim keeps the footer hints clear of the card fan
-  const scrim = ctx.createLinearGradient(0, 762, 0, 800);
+  // bottom scrim keeps the rule chips and footer hints clear of the skyline
+  const scrim = ctx.createLinearGradient(0, 732, 0, 800);
   scrim.addColorStop(0, 'rgba(5,8,18,0)');
-  scrim.addColorStop(0.35, 'rgba(5,8,18,0.82)');
+  scrim.addColorStop(0.3, 'rgba(5,8,18,0.72)');
   scrim.addColorStop(1, 'rgba(5,8,18,0.96)');
   ctx.fillStyle = scrim;
-  ctx.fillRect(0, 762, 1280, 38);
+  ctx.fillRect(0, 732, 1280, 68);
+
+  drawRuleChips(ctx);
 
   drawButton(ctx, BUTTONS.begin, 'Begin the Night Round', {
     hovered: view.hoverButton === 'begin',
@@ -93,6 +127,6 @@ export function drawTitleScreen(ctx, view, time = 0) {
   drawCenteredText(
     ctx,
     'Click a card or press 1-5 to play \u00b7 Space ends the turn \u00b7 R restarts \u00b7 Esc title',
-    640, 786, `14px ${FONT_UI}`, art.rgba(PALETTE.cream, 0.62)
+    640, 787, `13.5px ${FONT_UI}`, art.rgba(PALETTE.cream, 0.62)
   );
 }
