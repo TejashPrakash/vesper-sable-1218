@@ -165,12 +165,12 @@ test('THORN pair gives +1 life', () => {
 test('getCombos lists active suit pairs and their bonuses', () => {
   putCardsInHand([
     { id: 0, name: 'WAX1', suit: 'WAX', cost: 1, power: 2, rule: 'Force.', motif: 'seal' },
-    { id: 3, name: 'WAX2', suit: 'WAX', cost: 1, power: 1, rule: 'Force.', motif: 'ring' },
-    { id: 5, name: 'INK1', suit: 'INK', cost: 1, power: 1, rule: 'Draw.', motif: 'drop' },
-    { id: 6, name: 'INK2', suit: 'INK', cost: 1, power: 2, rule: 'Draw.', motif: 'quill' }
+    { id: 3, name: 'WAX2', suit: 'WAX', cost: 2, power: 1, rule: 'Force.', motif: 'ring' },
+    { id: 5, name: 'INK1', suit: 'INK', cost: 3, power: 1, rule: 'Draw.', motif: 'drop' },
+    { id: 6, name: 'INK2', suit: 'INK', cost: 4, power: 2, rule: 'Draw.', motif: 'quill' }
   ]);
   const s = getState();
-  s.wax = 4;
+  s.wax = 10;
   playCard(0);
   assertEqual(getCombos(s).length, 0, 'single card is not a combo');
   playCard(0);
@@ -197,6 +197,44 @@ test('getCombos reports a suit pair once even with a third card', () => {
   assertEqual(waxCombos.length, 1);
   assertEqual(waxCombos[0].bonus, '+2 POWER');
   assertEqual(getCombos(s, 'rival').length, 0);
+});
+
+test('matched cost gives +1 power once for two equal-cost cards', () => {
+  putCardsInHand([
+    { id: 0, name: 'WAX1', suit: 'WAX', cost: 2, power: 2, rule: 'Force.', motif: 'seal' },
+    { id: 5, name: 'INK1', suit: 'INK', cost: 2, power: 1, rule: 'Draw.', motif: 'drop' }
+  ]);
+  const s = getState();
+  s.wax = 4;
+  playCard(0);
+  playCard(0);
+  const matched = getCombos(s).filter((c) => c.kind === 'matched');
+  assertEqual(matched.length, 1);
+  assertEqual(matched[0].bonus, '+1 POWER');
+  assertEqual(matched[0].label, 'MATCHED COST +1 POWER');
+  const sealsBefore = s.rivalSeals;
+  endTurn();
+  assertEqual(s.rivalSeals, sealsBefore - 4); // 2 + 1 power + 1 matched-cost bonus
+});
+
+test('matched cost does not stack with three equal-cost cards', () => {
+  putCardsInHand([
+    { id: 0, name: 'WAX1', suit: 'WAX', cost: 1, power: 1, rule: 'Force.', motif: 'seal' },
+    { id: 5, name: 'INK1', suit: 'INK', cost: 1, power: 1, rule: 'Draw.', motif: 'drop' },
+    { id: 10, name: 'KEY1', suit: 'KEY', cost: 1, power: 1, rule: 'Tempo.', motif: 'keyhole' }
+  ]);
+  const s = getState();
+  s.wax = 4;
+  playCard(0);
+  playCard(0);
+  playCard(0);
+  const matched = getCombos(s).filter((c) => c.kind === 'matched');
+  assertEqual(matched.length, 1);
+  assertEqual(matched[0].bonus, '+1 POWER');
+  assertEqual(getCombos(s).length, 1, 'no suit pairs active');
+  const sealsBefore = s.rivalSeals;
+  endTurn();
+  assertEqual(s.rivalSeals, sealsBefore - 4); // 3 power + 1 once, not +2
 });
 
 test('deck shuffle when empty', () => {

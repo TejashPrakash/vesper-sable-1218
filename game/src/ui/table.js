@@ -1,5 +1,5 @@
 // VESPER & SABLE - table screen drawing: plates, lines, combos, intent strip, hand
-import { getCombos } from '../rules.js';
+import { getCombos, linePower } from '../rules.js';
 import { PALETTE, FONT_FAMILY, FONT_UI, CARD, LAYOUT, RIVALS, SUITS, TIMINGS, CANVAS } from '../config.js';
 import { formatIntent, formatCounter } from '../ai.js';
 import { formatHint } from '../hint.js';
@@ -128,8 +128,9 @@ function drawDispatchLine(ctx, line, top, isRival, view) {
 }
 
 function drawComboBanner(ctx, combos, lineTop) {
-  if (!combos.length) return;
-  const text = combos.map((combo) => combo.label).join('  \u00b7  ');
+  const suitCombos = combos.filter((combo) => combo.kind !== 'matched');
+  if (!suitCombos.length) return;
+  const text = suitCombos.map((combo) => combo.label).join('  \u00b7  ');
   ctx.save();
   ctx.font = `bold 13px ${FONT_UI}`;
   const w = Math.max(200, ctx.measureText(text).width + 46);
@@ -180,7 +181,7 @@ function drawComboChip(ctx, combos) {
     const suit = SUITS[combo.suit] || SUITS.WAX;
     ctx.beginPath();
     ctx.arc(x + 17, cy, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = suit.glow;
+    ctx.fillStyle = combo.kind === 'matched' ? PALETTE.gold : suit.glow;
     ctx.fill();
     ctx.font = `bold 11px ${FONT_UI}`;
     ctx.fillStyle = PALETTE.cream;
@@ -196,6 +197,24 @@ function drawLineLabel(ctx, text, yCenter) {
   ctx.translate(1252, yCenter);
   ctx.rotate(-Math.PI / 2);
   drawSpacedText(ctx, text, 0, 0, `bold 10px ${FONT_UI}`, art.rgba(PALETTE.cream, 0.48), 0.8, 'center');
+  ctx.restore();
+}
+
+function drawMatchedCostTag(ctx, combos, yCenter) {
+  const combo = combos.find((c) => c.kind === 'matched');
+  if (!combo) return;
+  ctx.save();
+  ctx.font = `bold 10px ${FONT_UI}`;
+  const text = combo.tag;
+  const w = ctx.measureText(text).width + 20;
+  const h = 20;
+  const x = 1236 - w;
+  const y = yCenter - h / 2;
+  art.drawRoundRect(ctx, x, y, w, h, 10, 'rgba(8,14,32,0.86)', PALETTE.gold, 1.2);
+  ctx.fillStyle = PALETTE.goldLight;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + 10, y + h / 2 + 0.5);
   ctx.restore();
 }
 
@@ -340,17 +359,21 @@ export function drawTableScreen(ctx, state, view, time = 0, showHand = true) {
 
   const rivalCombos = getCombos(state, 'rival');
   const playerCombos = getCombos(state, 'player');
-  const rivalPower = (state.rivalDispatchLine || []).reduce((sum, c) => sum + (c.power || 0), 0);
-  const playerPower = (state.dispatchLine || []).reduce((sum, c) => sum + (c.power || 0), 0);
+  const rivalPower = linePower(state, 'rival');
+  const playerPower = linePower(state, 'player');
 
   drawDispatchLine(ctx, state.rivalDispatchLine, LAYOUT.rivalLine.y + 3, true, view);
   drawComboBanner(ctx, rivalCombos, LAYOUT.rivalLine.y + 3);
-  drawLineLabel(ctx, `SABLE DISPATCH \u00b7 ${rivalPower} POWER`, LAYOUT.rivalLine.y + LAYOUT.rivalLine.height / 2);
+  const rivalLabelY = LAYOUT.rivalLine.y + LAYOUT.rivalLine.height / 2;
+  drawLineLabel(ctx, `SABLE DISPATCH \u00b7 ${rivalPower} POWER`, rivalLabelY);
+  drawMatchedCostTag(ctx, rivalCombos, rivalLabelY);
   drawDivider(ctx, playerCombos.length > 0);
   drawDispatchLine(ctx, state.dispatchLine, LAYOUT.playerLine.y + 3, false, view);
   drawComboBanner(ctx, playerCombos, LAYOUT.playerLine.y + 3);
   drawComboChip(ctx, playerCombos);
-  drawLineLabel(ctx, `VESPER DISPATCH \u00b7 ${playerPower} POWER`, LAYOUT.playerLine.y + LAYOUT.playerLine.height / 2);
+  const playerLabelY = LAYOUT.playerLine.y + LAYOUT.playerLine.height / 2;
+  drawLineLabel(ctx, `VESPER DISPATCH \u00b7 ${playerPower} POWER`, playerLabelY);
+  drawMatchedCostTag(ctx, playerCombos, playerLabelY);
 
   if (showHand) {
     drawIntentStrip(ctx, state);

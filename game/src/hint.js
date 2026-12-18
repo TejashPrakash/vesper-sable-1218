@@ -11,6 +11,7 @@ export function bestPlay(state) {
     let cost = 0;
     let basePower = 0;
     let waxCount = 0;
+    const costCounts = {};
     for (let i = 0; i < hand.length; i++) {
       if (!(mask & (1 << i))) continue;
       const card = hand[i];
@@ -18,10 +19,12 @@ export function bestPlay(state) {
       cost += card.cost;
       basePower += card.power || 0;
       if (card.suit === 'WAX') waxCount += 1;
+      costCounts[card.cost] = (costCounts[card.cost] || 0) + 1;
     }
     if (cost > state.wax) continue;
     // A WAX pair gives +2 power to the two cards already in the line.
-    const power = basePower + (waxCount >= 2 ? 4 : 0);
+    const matched = Object.values(costCounts).some((count) => count >= 2);
+    const power = basePower + (waxCount >= 2 ? 4 : 0) + (matched ? 1 : 0);
     const better = !best
       || power > best.power
       || (power === best.power && (cost < best.cost || (cost === best.cost && cards.length < best.cards.length)));

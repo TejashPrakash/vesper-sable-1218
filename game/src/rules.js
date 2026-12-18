@@ -153,8 +153,8 @@ export function drawCard(isPlayer = true) {
 export function endTurn() {
   if (!gameState) return;
 
-  const playerPower = gameState.dispatchLine.reduce((total, card) => total + (card.power || 0), 0);
-  const rivalPower = gameState.rivalDispatchLine.reduce((total, card) => total + (card.power || 0), 0);
+  const playerPower = linePower(gameState, 'player');
+  const rivalPower = linePower(gameState, 'rival');
 
   gameState.rivalSeals -= playerPower;
   gameState.playerSeals -= rivalPower;
@@ -248,21 +248,45 @@ const COMBO_BONUSES = {
   THORN: '+1 SEAL'
 };
 
-// Active suit-pair combos for one side's dispatch line this turn
+// Active combos for one side's dispatch line this turn: suit pairs plus one matched-cost bonus
 export function getCombos(state = gameState, player = 'player') {
   if (!state) return [];
   const line = player === 'rival' ? state.rivalDispatchLine : state.dispatchLine;
   if (!Array.isArray(line)) return [];
-  const counts = {};
+  const suitCounts = {};
+  const costCounts = {};
   for (const card of line) {
-    if (card && card.suit) counts[card.suit] = (counts[card.suit] || 0) + 1;
+    if (!card) continue;
+    if (card.suit) suitCounts[card.suit] = (suitCounts[card.suit] || 0) + 1;
+    if (typeof card.cost === 'number') costCounts[card.cost] = (costCounts[card.cost] || 0) + 1;
   }
-  return Object.keys(COMBO_BONUSES)
-    .filter((suit) => (counts[suit] || 0) >= 2)
+  const combos = Object.keys(COMBO_BONUSES)
+    .filter((suit) => (suitCounts[suit] || 0) >= 2)
     .map((suit) => {
       const bonus = COMBO_BONUSES[suit];
       return { suit, name: `${suit} PAIR`, bonus, label: `${suit} PAIR ${bonus}` };
     });
+  const matchedCost = Object.keys(costCounts).find((cost) => costCounts[cost] >= 2);
+  if (matchedCost !== undefined) {
+    combos.push({
+      kind: 'matched',
+      name: 'MATCHED COST',
+      cost: Number(matchedCost),
+      bonus: '+1 POWER',
+      tag: 'MATCHED COST +1',
+      label: 'MATCHED COST +1 POWER'
+    });
+  }
+  return combos;
+}
+
+// Power a dispatch line delivers this turn, including the matched-cost bonus
+export function linePower(state = gameState, player = 'player') {
+  if (!state) return 0;
+  const line = player === 'rival' ? state.rivalDispatchLine : state.dispatchLine;
+  if (!Array.isArray(line)) return 0;
+  const base = line.reduce((total, card) => total + (card.power || 0), 0);
+  return base + (getCombos(state, player).some((combo) => combo.kind === 'matched') ? 1 : 0);
 }
 
 // Expose internal state
