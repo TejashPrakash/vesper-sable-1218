@@ -1,0 +1,236 @@
+// VESPER & SABLE - Pure Game State Rules
+import { CARD_DEFS, DECK_LIST, createDeck } from './cards.js';
+import { WAX_PER_TURN, HAND_SIZE } from './config.js';
+
+let gameState = null;
+
+// Create a fresh game state
+export function initGame(rivalSeals = 18) {
+  const deck = [...DECK_LIST].sort(() => Math.random() - 0.5);
+  gameState = {
+    playerSeals: 18,
+    rivalSeals,
+    wax: WAX_PER_TURN,
+    hand: [],
+    rivalHand: [],
+    dispatchLine: [],
+    rivalDispatchLine: [],
+    discard: [],
+    rivalDiscard: [],
+    deck,
+    rivalDeck: [...deck],
+    turn: 0,
+    cardsPlayedThisTurn: [],
+    gameOver: false,
+    winner: null,
+    rivalIntent: '',
+  };
+  dealHands();
+  return gameState;
+}
+
+// Deal starting hands to both players
+export function dealHands() {
+  if (!gameState) initGame();
+
+  gameState.hand = [];
+  for (let i = 0; i < HAND_SIZE && gameState.deck.length > 0; i++) {
+    gameState.hand.push({ ...getCard(gameState.deck.pop()) });
+  }
+
+  gameState.rivalHand = [];
+  for (let i = 0; i < HAND_SIZE && gameState.deck.length > 0; i++) {
+    gameState.rivalHand.push({ ...getCard(gameState.deck.pop()) });
+  }
+}
+
+// Get card definition by id
+function getCard(id) {
+  return CARD_DEFS[id];
+}
+
+// Play a card from hand. isPlayer toggles player vs rival.
+// Returns the played card object or null if cannot play.
+export function playCard(cardIndex, isPlayer = true) {
+  if (!gameState) return null;
+
+  const hand = isPlayer ? gameState.hand : gameState.rivalHand;
+  if (cardIndex < 0 || cardIndex >= hand.length) return null;
+
+  const card = hand[cardIndex];
+  if (card.cost > gameState.wax) return null;
+
+  // Pay wax cost
+  gameState.wax -= card.cost;
+
+  // Remove from hand
+  hand.splice(cardIndex, 1);
+
+  // Add to dispatch line
+  const line = isPlayer ? gameState.dispatchLine : gameState.rivalDispatchLine;
+  line.push({ ...card });
+
+  // Track for suit pair bonus
+  gameState.cardsPlayedThisTurn.push({ suit: card.suit, player: isPlayer ? 'player' : 'rival' });
+
+  // Check for suit pair bonus
+  checkSuitPair(isPlayer);
+
+  return card;
+}
+
+// Check suit pair bonus when second card of same suit played this turn
+function checkSuitPair(isPlayer) {
+  const line = isPlayer ? gameState.dispatchLine : gameState.rivalDispatchLine;
+  const suitCounts = {};
+  const who = isPlayer ? 'player' : 'rival';
+  for (const entry of gameState.cardsPlayedThisTurn) {
+    if (entry.player === who) {
+      suitCounts[entry.suit] = (suitCounts[entry.suit] || 0) + 1;
+    }
+  }
+
+  // Apply bonus for each suit that has exactly reached 2
+  for (const [suit, count] of Object.entries(suitCounts)) {
+    if (count === 2) {
+      applySuitBonus(suit, isPlayer);
+    }
+  }
+}
+
+// Apply suit pair bonus
+function applySuitBonus(suit, isPlayer) {
+  const line = isPlayer ? gameState.dispatchLine : gameState.rivalDispatchLine;
+
+  if (suit === 'WAX') {
+    for (const card of line) card.power += 2;
+  } else if (suit === 'INK') {
+    drawCard(isPlayer);
+  } else if (suit === 'KEY') {
+    gameState._keyPairThisTurn = true;
+  } else if (suit === 'THORN') {
+    if (isPlayer) gameState.playerSeals += 1;
+    else gameState.rivalSeals += 1;
+  }
+}
+
+// Draw a card into hand, shuffling discard back if deck empty
+export function drawCard(isPlayer = true) {
+  if (!gameState) return null;
+
+  const deck = isPlayer ? gameState.deck : gameState.rivalDeck;
+  const hand = isPlayer ? gameState.hand : gameState.rivalHand;
+  const discard = isPlayer ? gameState.discard : gameState.rivalDiscard;
+
+  if (deck.length === 0 && discard.length > 0) {
+    deck.push(...discard);
+    discard.length = 0;
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+  }
+
+  if (deck.length > 0) {
+    const card = { ...deck.pop() };
+    hand.push(card);
+    return card;
+  }
+  return null;
+}
+
+// End turn: resolve combat, draw, refill wax
+export function endTurn() {
+  if (!gameState) return;
+
+  const playerPower = gameState.dispatchLine.reduce((total, card) => total + (card.power || 0), 0);
+  const rivalPower = gameState.rivalDispatchLine.reduce((total, card) => total + (card.power || 0), 0);
+
+  gameState.rivalSeals -= playerPower;
+  gameState.playerSeals -= rivalPower;
+
+  gameState.dispatchLine = [];
+  gameState.rivalDispatchLine = [];
+  gameState.cardsPlayedThisTurn = [];
+  delete gameState._keyPairThisTurn;
+
+  drawCard(true);
+  drawCard(false);
+
+  gameState.wax = WAX_PER_TURN;
+
+  gameState.turn += 1;
+
+  checkGameOver();
+}
+
+// Check win/loss conditions
+export function checkGameOver() {
+  if (!gameState) return;
+  if (gameState.playerSeals <= 0 && gameState.rivalSeals <= 0) {
+    gameState.gameOver = true;
+    gameState.winner = 'draw';
+  } else if (gameState.rivalSeals <= 0) {
+    gameState.gameOver = true;
+    gameState.winner = 'player';
+  } else if (gameState.playerSeals <= 0) {
+    gameState.gameOver = true;
+    gameState.winner = 'rival';
+  }
+}
+
+// Resolve a player's end-turn manually
+export function playerEndTurn() {
+  if (!gameState) return;
+  if (gameState.gameOver) return;
+
+  endTurn();
+
+  if (!gameState.gameOver) {
+    takeRivalTurn();
+  }
+}
+
+// Rival AI turn
+export function takeRivalTurn() {
+  if (!gameState || gameState.gameOver) return;
+
+  const hand = gameState.rivalHand;
+
+  while (gameState.wax > 0 && hand.length > 0 && !gameState.gameOver) {
+    let bestIdx = -1;
+    let bestRatio = -1;
+
+    for (let i = 0; i < hand.length; i++) {
+      if (hand[i].cost <= gameState.wax) {
+        const ratio = hand[i].power / hand[i].cost;
+        if (ratio > bestRatio) {
+          bestRatio = ratio;
+          bestIdx = i;
+        }
+      }
+    }
+
+    if (bestIdx === -1) break;
+
+    const card = playCard(bestIdx, false);
+    if (!card) break;
+  }
+
+  drawCard(false);
+  checkGameOver();
+
+  if (!gameState.gameOver) {
+    gameState.wax = WAX_PER_TURN;
+    gameState.rivalIntent = '';
+  }
+}
+
+// Expose internal state
+export function getState() {
+  return gameState;
+}
+
+export function resetGameState() {
+  gameState = null;
+}
