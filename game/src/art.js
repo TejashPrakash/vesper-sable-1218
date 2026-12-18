@@ -1,5 +1,5 @@
 // VESPER & SABLE - Art and Drawing Functions
-import { CARD_DEFS, SUITS } from './cards.js';
+import { CARD_DEFS } from './cards.js';
 import { getState } from './rules.js';
 
 export function drawCard(ctx, card, x, y, scale = 1) {
@@ -88,4 +88,39 @@ export function drawUI(ctx, state) {
 export function drawScene(ctx, state) {
   drawTable(ctx, state);
   drawUI(ctx, state);
+}
+
+// Dust mote particle for title screen
+let dustParticles = [];
+
+export function initDustParticles() {
+  dustParticles = [];
+  for (let i = 0; i < 30; i++) {
+    dustParticles.push({
+      x: Math.random() * 1280,
+      y: Math.random() * 800,
+      size: Math.random() * 2 + 0.5,
+      speed: Math.random() * 0.3 + 0.1,
+      alpha: Math.random() * 0.5 + 0.2
+    });
+  }
+}
+
+export function updateDustParticles() {
+  for (const p of dustParticles) {
+    p.y -= p.speed;
+    p.x += Math.sin(Date.now() * 0.001 + p.x) * 0.2;
+    if (p.y < 0) p.y = 800;
+  }
+}
+
+export function drawDustParticles(ctx) {
+  ctx.fillStyle = '#ffd47a';
+  for (const p of dustParticles) {
+    ctx.globalAlpha = p.alpha;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
