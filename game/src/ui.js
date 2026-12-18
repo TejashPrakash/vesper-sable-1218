@@ -1,7 +1,7 @@
 // VESPER & SABLE - UI input, actions and screen orchestration
-import { getState, initGame, playCard, playerEndTurn } from './rules.js';
+import { getState, initGame, playCard, playerEndTurn, getBoons, setActiveBoon, clearActiveBoon } from './rules.js';
 import { CANVAS, CARD, RIVALS, PALETTE } from './config.js';
-import { SCREENS, BUTTONS, view } from './ui/view.js';
+import { SCREENS, BUTTONS, BOON_CARDS, view } from './ui/view.js';
 import { handLayout } from './ui/layout.js';
 import { drawTitleScreen as drawTitleModule } from './ui/title.js';
 import { drawTableScreen as drawTableModule } from './ui/table.js';
@@ -103,10 +103,19 @@ function startGame(index) {
   try { playDeal(); } catch (e) { /* audio optional */ }
 }
 
+function returnToTitleAction() {
+  clearActiveBoon();
+  view.rivalIndex = 0;
+  setScreen(SCREENS.TITLE);
+}
+
 function nextRivalAction() {
   const next = view.rivalIndex + 1;
-  if (next < RIVALS.length) startGame(next);
-  else setScreen(SCREENS.TITLE);
+  if (next < RIVALS.length) {
+    startGame(next);
+  } else {
+    returnToTitleAction();
+  }
 }
 
 function tryAgainAction() {
@@ -201,7 +210,19 @@ function handleMouseMove(e) {
     const idx = hitCard(p);
     if (idx >= 0) { view.hoverCardIndex = idx; overCard = true; }
   } else if (view.screen === SCREENS.WIN) {
-    if (inRect(p, BUTTONS.nextRival)) { view.hoverButton = 'nextRival'; overButton = true; }
+    if (inRect(p, BUTTONS.nextRival)) {
+      view.hoverButton = 'nextRival';
+      overButton = true;
+    } else {
+      const boons = getBoons();
+      for (let i = 0; i < boons.length && i < BOON_CARDS.length; i++) {
+        if (inRect(p, BOON_CARDS[i])) {
+          view.hoverButton = `boon:${i}`;
+          overButton = true;
+          break;
+        }
+      }
+    }
   } else if (view.screen === SCREENS.LOSS) {
     if (inRect(p, BUTTONS.tryAgain)) { view.hoverButton = 'tryAgain'; overButton = true; }
     else if (inRect(p, BUTTONS.returnTitle)) { view.hoverButton = 'returnTitle'; overButton = true; }
@@ -220,10 +241,21 @@ function handleClick(e) {
     const idx = hitCard(p);
     if (idx >= 0) playCardAt(idx);
   } else if (view.screen === SCREENS.WIN) {
-    if (inRect(p, BUTTONS.nextRival)) nextRivalAction();
+    if (inRect(p, BUTTONS.nextRival)) {
+      nextRivalAction();
+    } else {
+      const boons = getBoons();
+      for (let i = 0; i < boons.length && i < BOON_CARDS.length; i++) {
+        if (inRect(p, BOON_CARDS[i])) {
+          setActiveBoon(boons[i].id);
+          try { playCombo(); } catch (e) { /* audio optional */ }
+          break;
+        }
+      }
+    }
   } else if (view.screen === SCREENS.LOSS) {
     if (inRect(p, BUTTONS.tryAgain)) tryAgainAction();
-    else if (inRect(p, BUTTONS.returnTitle)) setScreen(SCREENS.TITLE);
+    else if (inRect(p, BUTTONS.returnTitle)) returnToTitleAction();
   }
 }
 
@@ -248,7 +280,7 @@ function handleKeyDown(e) {
   if (view.screen === SCREENS.TABLE) {
     ensureAudio();
     if (key === 'Enter' || key === ' ') { e.preventDefault(); endTurnAction(); }
-    else if (key >= '1' && key <= '5') {
+    else if (key >= '1' && key <= '6') {
       const idx = parseInt(key, 10) - 1;
       const state = getState();
       if (state && idx < state.hand.length) playCardAt(idx);
@@ -256,7 +288,7 @@ function handleKeyDown(e) {
       initGame(RIVALS[view.rivalIndex].seals);
       setScreen(SCREENS.TABLE);
     } else if (key === 'Escape') {
-      setScreen(SCREENS.TITLE);
+      returnToTitleAction();
     } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
       const state = getState();
       if (!state || !state.hand.length) return;
@@ -268,9 +300,17 @@ function handleKeyDown(e) {
     }
   } else if (view.screen === SCREENS.WIN) {
     if (key === 'Enter' || key === ' ') { ensureAudio(); e.preventDefault(); nextRivalAction(); }
-    else if (key === 'Escape') setScreen(SCREENS.TITLE);
+    else if (key >= '1' && key <= '3') {
+      ensureAudio();
+      const boons = getBoons();
+      const boon = boons[parseInt(key, 10) - 1];
+      if (boon) {
+        setActiveBoon(boon.id);
+        try { playCombo(); } catch (err) { /* audio optional */ }
+      }
+    } else if (key === 'Escape') returnToTitleAction();
   } else if (view.screen === SCREENS.LOSS) {
     if (key === 'Enter' || key === ' ') { ensureAudio(); e.preventDefault(); tryAgainAction(); }
-    else if (key === 'Escape') setScreen(SCREENS.TITLE);
+    else if (key === 'Escape') returnToTitleAction();
   }
 }

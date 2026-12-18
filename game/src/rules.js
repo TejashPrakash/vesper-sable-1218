@@ -4,6 +4,53 @@ import { WAX_PER_TURN, HAND_SIZE } from './config.js';
 
 let gameState = null;
 let random = Math.random;
+let activeBoonId = null;
+
+export const BOONS = [
+  {
+    id: 'iron_seal',
+    name: 'IRON SEAL',
+    description: '+2 starting seals',
+    glyph: 'iron_seal'
+  },
+  {
+    id: 'bright_lamp',
+    name: 'BRIGHT LAMP',
+    description: '+1 wax at the start of each turn',
+    glyph: 'bright_lamp'
+  },
+  {
+    id: 'deep_satchel',
+    name: 'DEEP SATCHEL',
+    description: 'Draw 1 extra card at the start of the duel',
+    glyph: 'deep_satchel'
+  }
+];
+
+export function getBoons() {
+  return BOONS;
+}
+
+export function getActiveBoon() {
+  if (!activeBoonId) return null;
+  return BOONS.find((boon) => boon.id === activeBoonId) || null;
+}
+
+export function setActiveBoon(boonOrId) {
+  if (!boonOrId) {
+    activeBoonId = null;
+    return null;
+  }
+  const key = typeof boonOrId === 'string' ? boonOrId.trim().toLowerCase() : String(boonOrId.id || '').toLowerCase();
+  const found = BOONS.find((boon) => boon.id === key || boon.name.toLowerCase() === key);
+  if (!found) return null;
+  activeBoonId = found.id;
+  return found;
+}
+
+export function clearActiveBoon() {
+  activeBoonId = null;
+}
 
 export function setRandom(fn) {
   random = typeof fn === 'function' ? fn : Math.random;
@@ -12,10 +59,14 @@ export function setRandom(fn) {
 // Create a fresh game state
 export function initGame(rivalSeals = 18) {
   const deck = createDeck(random);
+  const boon = getActiveBoon();
+  const startSeals = 18 + (boon && boon.id === 'iron_seal' ? 2 : 0);
+  const startWax = WAX_PER_TURN + (boon && boon.id === 'bright_lamp' ? 1 : 0);
   gameState = {
-    playerSeals: 18,
+    playerSeals: startSeals,
     rivalSeals,
-    wax: WAX_PER_TURN,
+    wax: startWax,
+    boon: boon ? { ...boon } : null,
     hand: [],
     rivalHand: [],
     dispatchLine: [],
@@ -41,8 +92,11 @@ export function initGame(rivalSeals = 18) {
 export function dealHands() {
   if (!gameState) initGame();
 
+  const extraCard = gameState.boon && gameState.boon.id === 'deep_satchel' ? 1 : 0;
+  const playerHandSize = HAND_SIZE + extraCard;
+
   gameState.hand = [];
-  for (let i = 0; i < HAND_SIZE && gameState.deck.length > 0; i++) {
+  for (let i = 0; i < playerHandSize && gameState.deck.length > 0; i++) {
     gameState.hand.push({ ...getCard(gameState.deck.pop()) });
   }
 
@@ -235,8 +289,9 @@ export function takeRivalTurn() {
 
   if (!gameState.gameOver) {
     const playerWax = gameState._nextWaxBonus || 0;
+    const boonWax = gameState.boon && gameState.boon.id === 'bright_lamp' ? 1 : 0;
     gameState._nextWaxBonus = 0;
-    gameState.wax = WAX_PER_TURN + playerWax;
+    gameState.wax = WAX_PER_TURN + playerWax + boonWax;
     gameState.rivalIntent = '';
   }
 }

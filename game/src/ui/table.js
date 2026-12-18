@@ -1,6 +1,6 @@
 // VESPER & SABLE - table screen drawing: plates, lines, combos, intent strip, hand
-import { getCombos, linePower } from '../rules.js';
-import { PALETTE, FONT_FAMILY, FONT_UI, CARD, LAYOUT, RIVALS, SUITS, TIMINGS, CANVAS } from '../config.js';
+import { getCombos, linePower, getActiveBoon } from '../rules.js';
+import { PALETTE, FONT_FAMILY, FONT_UI, CARD, LAYOUT, RIVALS, SUITS, TIMINGS, CANVAS, WAX_PER_TURN } from '../config.js';
 import { formatIntent, formatCounter } from '../ai.js';
 import { formatHint } from '../hint.js';
 import * as art from '../art.js';
@@ -60,6 +60,26 @@ function drawTopBar(ctx, state, view) {
   ctx.fillStyle = art.rgba(PALETTE.cream, 0.55);
   ctx.fillText('Gold Guild Courier', 1140, 56);
   ctx.restore();
+
+  // active boon badge chip under Vesper, only when one is active
+  const boon = (state && state.boon) || getActiveBoon();
+  if (boon) {
+    ctx.save();
+    const label = `BOON: ${boon.name}`;
+    ctx.font = `bold 11px ${FONT_UI}`;
+    const textW = ctx.measureText(label).width;
+    const chipW = textW + 40;
+    const chipH = 24;
+    const chipX = 1258 - chipW;
+    const chipY = 78;
+    art.drawRoundRect(ctx, chipX, chipY, chipW, chipH, 12, 'rgba(8,14,32,0.88)', art.rgba(PALETTE.gold, 0.72), 1.2);
+    art.drawBoonGlyph(ctx, boon.glyph, chipX + 15, chipY + chipH / 2, 16);
+    ctx.fillStyle = PALETTE.goldLight;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, chipX + 28, chipY + chipH / 2 + 0.5);
+    ctx.restore();
+  }
 
   // centre round chip TURN 4
   ctx.beginPath();
@@ -296,10 +316,15 @@ function drawIntentStrip(ctx, state) {
   ctx.fillText(hint, 54, row2Y + 0.5);
   ctx.restore();
 
-  // your wax pips right: 3 gold coins 28px, spent hollow
-  drawSpacedText(ctx, 'WAX', 1128, row1Y + 1, `bold 10px ${FONT_UI}`, art.rgba(PALETTE.cream, 0.45), 1.2, 'right');
-  for (let i = 0; i < 3; i++) {
-    art.drawWaxCoin(ctx, 1166 + i * 38, row1Y, 14, i < state.wax);
+  // your wax pips right: gold coins 28px, spent hollow
+  const boon = (state && state.boon) || getActiveBoon();
+  const baseWax = WAX_PER_TURN + (boon && boon.id === 'bright_lamp' ? 1 : 0);
+  const waxSlots = Math.max(baseWax, state.wax || 0);
+  const spacing = waxSlots > 3 ? 34 : 38;
+  const firstCoinX = 1242 - (waxSlots - 1) * spacing;
+  drawSpacedText(ctx, 'WAX', firstCoinX - 38, row1Y + 1, `bold 10px ${FONT_UI}`, art.rgba(PALETTE.cream, 0.45), 1.2, 'right');
+  for (let i = 0; i < waxSlots; i++) {
+    art.drawWaxCoin(ctx, firstCoinX + i * spacing, row1Y, 14, i < state.wax);
   }
 }
 

@@ -1,5 +1,5 @@
 // VESPER & SABLE - deterministic ?shot= scenes (title, play, win, loss)
-import { initGame, playerEndTurn, playCard, getState, setRandom } from './rules.js';
+import { initGame, playerEndTurn, playCard, getState, setRandom, setActiveBoon, clearActiveBoon } from './rules.js';
 import { RIVALS } from './config.js';
 import { CARD_DEFS } from './cards.js';
 import { createRandom } from './random.js';
@@ -49,6 +49,7 @@ function playStrongestCard() {
 
 export function titleShot() {
   parseQuery();
+  clearActiveBoon();
   seedGame(RIVALS[0].seals);
   window.__shotScene = 'title';
   return 'title';
@@ -56,6 +57,7 @@ export function titleShot() {
 
 export function playShot() {
   parseQuery();
+  clearActiveBoon();
   seedGame(18);
 
   // Three scripted turns, then start turn four and play one dispatch.
@@ -99,12 +101,14 @@ export function playShot() {
 
 export function winShot() {
   parseQuery();
+  clearActiveBoon();
   seedGame(18);
 
   for (let turn = 0; turn < 200 && !getState().gameOver; turn++) {
     while (!getState().gameOver && playStrongestCard()) {}
     playerEndTurn();
   }
+  setActiveBoon('bright_lamp');
 
   window.__shotScene = 'win';
   return 'win';
@@ -112,6 +116,7 @@ export function winShot() {
 
 export function lossShot() {
   parseQuery();
+  clearActiveBoon();
   seedGame(18);
 
   for (let turn = 0; turn < 200 && !getState().gameOver; turn++) {

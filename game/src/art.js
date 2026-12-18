@@ -6,4 +6,4 @@ export { drawCardFace, drawCardBack } from './art/cards.js';
 export { drawMoth, drawGuildCrest } from './art/crest.js';
 export { drawNightBackground, drawTableBackground } from './art/table.js';
 export { drawEclipse, drawRadialRays } from './art/effects.js';
-export { drawShield, drawWaxCoin } from './art/icons.js';
+export { drawShield, drawWaxCoin, drawBoonGlyph } from './art/icons.js';

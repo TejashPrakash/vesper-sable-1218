@@ -1,5 +1,19 @@
 import { ok, strictEqual } from 'node:assert';
-import { initGame, playCard, endTurn, checkGameOver, drawCard, getCombos, getState } from '../game/src/rules.js';
+import {
+  initGame,
+  playCard,
+  endTurn,
+  playerEndTurn,
+  checkGameOver,
+  drawCard,
+  getCombos,
+  getState,
+  BOONS,
+  getBoons,
+  getActiveBoon,
+  setActiveBoon,
+  clearActiveBoon
+} from '../game/src/rules.js';
 
 let passed = 0;
 let failed = 0;
@@ -270,6 +284,52 @@ test('endTurn draws 1 card each player', () => {
   endTurn(); // draws 1 card each player
   ok(s.hand.length === 1, `player drew card, hand now has ${s.hand.length}`);
   ok(s.rivalHand.length === 1, `rival drew card, hand now has ${s.rivalHand.length}`);
+});
+
+test('IRON SEAL boon grants +2 starting seals on fresh duel', () => {
+  clearActiveBoon();
+  assertEqual(BOONS.length, 3);
+  assertEqual(getBoons().length, 3);
+  setActiveBoon('iron_seal');
+  assertEqual(getActiveBoon().name, 'IRON SEAL');
+  initGame(18);
+  const s = getState();
+  assertEqual(s.playerSeals, 20);
+  assertEqual(s.wax, 3);
+  assertEqual(s.hand.length, 5);
+  clearActiveBoon();
+});
+
+test('BRIGHT LAMP boon grants +1 wax at duel start and each turn', () => {
+  clearActiveBoon();
+  setActiveBoon('bright_lamp');
+  assertEqual(getActiveBoon().name, 'BRIGHT LAMP');
+  initGame(18);
+  const s = getState();
+  assertEqual(s.wax, 4);
+  assertEqual(s.playerSeals, 18);
+  assertEqual(s.hand.length, 5);
+  s.wax = 0;
+  playerEndTurn();
+  assertFalse(s.gameOver);
+  assertEqual(s.wax, 4);
+  clearActiveBoon();
+});
+
+test('DEEP SATCHEL boon draws 1 extra opening card and boons do not stack', () => {
+  clearActiveBoon();
+  setActiveBoon('iron_seal');
+  setActiveBoon('deep_satchel');
+  assertEqual(getActiveBoon().id, 'deep_satchel');
+  initGame(18);
+  const s = getState();
+  assertEqual(s.hand.length, 6);
+  assertEqual(s.rivalHand.length, 5);
+  assertEqual(s.playerSeals, 18);
+  assertEqual(s.wax, 3);
+  clearActiveBoon();
+  initGame(18);
+  assertEqual(getState().hand.length, 5);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
