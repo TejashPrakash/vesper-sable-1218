@@ -21,11 +21,21 @@ let transitionTarget = null;
 
 export function initUI(canvasEl) {
   canvas = canvasEl;
+  canvas.width = 1280;
+  canvas.height = 800;
   ctx = canvas.getContext('2d');
   canvas.addEventListener('mousemove', handleMouseMove);
   canvas.addEventListener('click', handleClick);
   canvas.addEventListener('contextmenu', handleRightClick);
   window.addEventListener('keydown', handleKeyDown);
+}
+
+function pointerPosition(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+    y: (e.clientY - rect.top) * (canvas.height / rect.height)
+  };
 }
 
 export function setScreen(screen) {
@@ -40,9 +50,7 @@ export function getCurrentScreen() {
 }
 
 function handleMouseMove(e) {
-  const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
+  const { x, y } = pointerPosition(e);
   
   if (currentScreen === SCREENS.TABLE) {
     // Check hover over player hand
@@ -60,9 +68,7 @@ function handleMouseMove(e) {
 }
 
 function handleClick(e) {
-  const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
+  const { x, y } = pointerPosition(e);
   
   if (currentScreen === SCREENS.TITLE) {
     // Check Begin button
@@ -127,14 +133,12 @@ function handleRightClick(e) {
   e.preventDefault();
   if (currentScreen === SCREENS.TABLE) {
     // Toggle held card (optional feature - simplified)
+    const { x, y } = pointerPosition(e);
     const hand = getState().hand;
     for (let i = 0; i < hand.length; i++) {
       const cardX = 640 - (hand.length - 1) * CARD.fanOverlap / 2 + i * CARD.fanOverlap;
       const cardY = LAYOUT.playerHandY;
-      if (e.clientX - canvas.getBoundingClientRect().left >= cardX && 
-          e.clientX - canvas.getBoundingClientRect().left <= cardX + CARD.width &&
-          e.clientY - canvas.getBoundingClientRect().top >= cardY && 
-          e.clientY - canvas.getBoundingClientRect().top <= cardY + CARD.height) {
+      if (x >= cardX && x <= cardX + CARD.width && y >= cardY && y <= cardY + CARD.height) {
         // Toggle held state - just visual for now
         hand[i].held = !hand[i].held;
         return;
@@ -277,7 +281,7 @@ export function drawTableScreen() {
   
   ctx.fillStyle = PALETTE.gold;
   ctx.font = 'bold 48px Georgia';
-  ctx.fillText(`${state.rivalSeals} 🛡`, 60, 150);
+  ctx.fillText(`${Math.max(0, state.rivalSeals)} 🛡`, 60, 150);
   
   // Rival hand (card backs)
   drawCardBacks(ctx, 640, 180, 5, true);
@@ -297,7 +301,7 @@ export function drawTableScreen() {
   // Player info
   ctx.fillStyle = PALETTE.gold;
   ctx.font = 'bold 48px Georgia';
-  ctx.fillText(`${state.playerSeals} 🛡`, 60, 730);
+  ctx.fillText(`${Math.max(0, state.playerSeals)} 🛡`, 60, 730);
   
   // Wax indicator
   ctx.fillStyle = PALETTE.gold;

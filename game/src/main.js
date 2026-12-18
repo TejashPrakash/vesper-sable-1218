@@ -1,6 +1,25 @@
 // VESPER & SABLE - Main Game Entry Point
-import { init } from './ui.js';
+import { initUI, setScreen, draw } from './ui.js';
+import { runShot } from './shots.js';
 
-document.addEventListener('DOMContentLoaded', () => {
-  init();
-});
+function boot() {
+  const canvas = document.getElementById('canvas');
+  initUI(canvas);
+
+  const screen = runShot();
+  setScreen(screen);
+  draw();
+  window.__shotReady = true;
+
+  function frame() {
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}

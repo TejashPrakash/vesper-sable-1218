@@ -1,12 +1,17 @@
 // VESPER & SABLE - Pure Game State Rules
-import { CARD_DEFS, DECK_LIST, createDeck } from './cards.js';
+import { CARD_DEFS, createDeck } from './cards.js';
 import { WAX_PER_TURN, HAND_SIZE } from './config.js';
 
 let gameState = null;
+let random = Math.random;
+
+export function setRandom(fn) {
+  random = typeof fn === 'function' ? fn : Math.random;
+}
 
 // Create a fresh game state
 export function initGame(rivalSeals = 18) {
-  const deck = [...DECK_LIST].sort(() => Math.random() - 0.5);
+  const deck = createDeck(random);
   gameState = {
     playerSeals: 18,
     rivalSeals,
@@ -18,7 +23,7 @@ export function initGame(rivalSeals = 18) {
     discard: [],
     rivalDiscard: [],
     deck,
-    rivalDeck: [...deck],
+    rivalDeck: [],
     turn: 0,
     cardsPlayedThisTurn: [],
     gameOver: false,
@@ -26,6 +31,7 @@ export function initGame(rivalSeals = 18) {
     rivalIntent: '',
   };
   dealHands();
+  gameState.rivalDeck = [...deck];
   return gameState;
 }
 
@@ -126,13 +132,14 @@ export function drawCard(isPlayer = true) {
     deck.push(...discard);
     discard.length = 0;
     for (let i = deck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
   }
 
   if (deck.length > 0) {
-    const card = { ...deck.pop() };
+    const top = deck.pop();
+    const card = typeof top === 'number' ? { ...getCard(top) } : { ...top };
     hand.push(card);
     return card;
   }

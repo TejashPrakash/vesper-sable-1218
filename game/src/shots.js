@@ -1,119 +1,110 @@
 // VESPER & SABLE - Deterministic Shot Scenes
-// These scenes are reached via ?shot= in the URL.
-// The autopilot plays deterministic rules forward to reach the target scene.
+// These scenes are reached via ?shot= and ?seed= in the URL.
+// The autopilot plays deterministic rules forward to reach each target scene.
 
-import { initGame, endTurn, playCard, getState } from './rules.js';
+import { initGame, playerEndTurn, playCard, getState, setRandom } from './rules.js';
+import { RIVALS } from './config.js';
+import { createRandom } from './random.js';
 
-let shotScene = null;
+let shotScene = 'title';
 let seed = 1;
-let stepsElapsed = 0;
-const MAX_STEPS = 1200; // ~20 seconds at 60fps
 
-/**
- * Parse query string for shot and seed
- */
 function parseQuery() {
   const urlParams = new URLSearchParams(window.location.search);
   shotScene = urlParams.get('shot') || 'title';
-  seed = parseInt(urlParams.get('seed') || '1');
-  // Re-seed random based on seed value
-  Math.seedrandom(seed);
+  const parsed = parseInt(urlParams.get('seed') || '1', 10);
+  seed = Number.isFinite(parsed) ? parsed : 1;
 }
 
-/**
- * Initialize random with seed
- */
-function seededRandom() {
-  return Math.random(); // Using Math.seedrandom after seeding
+function seedGame(rivalSeals) {
+  setRandom(createRandom(seed));
+  initGame(rivalSeals);
 }
 
-/**
- * Advance one full player+AI turn
- */
-function advanceTurn() {
-  if (!getState()) initGame(RIVALS[0].seals);
-  
-  // Play AI cards first (rival starts with wax = 3)
-  // The AI has wax 3, and cards have costs 1-3
-  // AI will play until it can't
-  const rivalHand = getState().rivalHand;
-  let wax = 3;
-  
-  for (let i = 0; i < rivalHand.length && wax > 0; i++) {
-    const card = rivalHand[i];
-    if (card.cost <= wax) {
-      playCard(i, false);
-      wax -= card.cost;
+// Play the lowest-id affordable card in hand.
+function playLowestCostCard() {
+  const state = getState();
+  let bestIndex = -1;
+  for (let i = 0; i < state.hand.length; i++) {
+    const card = state.hand[i];
+    if (card.cost > state.wax) continue;
+    if (bestIndex === -1 || card.id < state.hand[bestIndex].id) bestIndex = i;
+  }
+  if (bestIndex === -1) return false;
+  return playCard(bestIndex, true) !== null;
+}
+
+// Play the highest-power affordable card in hand.
+function playStrongestCard() {
+  const state = getState();
+  let bestIndex = -1;
+  let bestPower = -1;
+  for (let i = 0; i < state.hand.length; i++) {
+    const card = state.hand[i];
+    if (card.cost > state.wax) continue;
+    if (card.power > bestPower) {
+      bestPower = card.power;
+      bestIndex = i;
     }
   }
-  
-  // End the turn (deals damage, draws, refills)
-  endTurn();
+  if (bestIndex === -1) return false;
+  return playCard(bestIndex, true) !== null;
 }
 
-/**
- * Screenshot entry points
- */
 export function titleShot() {
   parseQuery();
-  initGame(RIVALS[0].seals);
-  // We're already at title screen
-  // Wait for user click to start, then check scene state
-  // For deterministic shot, we just set up and return
-  // The actual render happens in the game loop
-  window.__shotReady = true;
+  seedGame(RIVALS[0].seals);
   window.__shotScene = 'title';
+  return 'title';
 }
 
 export function playShot() {
   parseQuery();
-  initGame(18); // default rival seals for mid-game
-  
-  // Play deterministic turns forward to reach mid-game state
-  // With seed-based RNG, this will be deterministic
-  let steps = 0;
-  while (steps < 300) { // ~5 seconds of gameplay
-    advanceTurn();
-    steps++;
-    const s = getState();
-    if (s.gameOver) break;
+  seedGame(18);
+
+  // Three turns of light play reach a mid-game table (seals 10 vs 13).
+  for (let turn = 0; turn < 3 && !getState().gameOver; turn++) {
+    playLowestCostCard();
+    playerEndTurn();
   }
-  
-  window.__shotReady = true;
+  // Leave one card on each dispatch line by starting the next turn.
+  if (!getState().gameOver) playLowestCostCard();
+
   window.__shotScene = 'play';
+  return 'table';
 }
 
 export function winShot() {
   parseQuery();
-  initGame(18);
-  
-  // Play until player wins
-  let steps = 0;
-  while (steps < 500) {
-    advanceTurn();
-    steps++;
-    if (getState().gameOver && getState().winner === 'player') break;
+  seedGame(18);
+
+  for (let turn = 0; turn < 200 && !getState().gameOver; turn++) {
+    while (!getState().gameOver && playStrongestCard()) {}
+    playerEndTurn();
   }
-  
-  window.__shotReady = true;
+
   window.__shotScene = 'win';
+  return 'win';
 }
 
 export function lossShot() {
   parseQuery();
-  initGame(18);
-  
-  // Play until player loses
-  let steps = 0;
-  while (steps < 500) {
-    advanceTurn();
-    steps++;
-    if (getState().gameOver && getState().winner === 'rival') break;
+  seedGame(18);
+
+  for (let turn = 0; turn < 200 && !getState().gameOver; turn++) {
+    playerEndTurn();
   }
-  
-  window.__shotReady = true;
+
   window.__shotScene = 'loss';
+  return 'loss';
 }
 
-// Initialize on load
-parseQuery();
+export function runShot() {
+  parseQuery();
+  switch (shotScene) {
+    case 'play': return playShot();
+    case 'win': return winShot();
+    case 'loss': return lossShot();
+    default: return titleShot();
+  }
+}
