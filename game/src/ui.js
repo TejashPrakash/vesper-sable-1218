@@ -482,7 +482,7 @@ function drawBottomCorners(ctx, state) {
   );
 }
 
-export function drawTableScreen(ctx, state, time = 0) {
+export function drawTableScreen(ctx, state, time = 0, showHand = true) {
   art.drawTableBackground(ctx);
 
   drawTopBar(ctx, state);
@@ -497,8 +497,10 @@ export function drawTableScreen(ctx, state, time = 0) {
   drawDispatchLine(ctx, state.dispatchLine, LAYOUT.playerLine.y + 3, false, time);
   drawLineLabel(ctx, `VESPER DISPATCH \u00b7 ${playerPower} POWER`, LAYOUT.playerLine.y + LAYOUT.playerLine.height / 2);
 
-  drawIntentStrip(ctx, state);
-  drawHand(ctx, state, time);
+  if (showHand) {
+    drawIntentStrip(ctx, state);
+    drawHand(ctx, state, time);
+  }
   drawBottomCorners(ctx, state);
 
   anim.drawPopups(ctx, popups, performance.now());
@@ -556,7 +558,7 @@ export function drawWinScreen(ctx, state, time = 0) {
 
 // ---- Loss screen ----
 export function drawLossScreen(ctx, state, time = 0) {
-  drawTableScreen(ctx, state, time);
+  drawTableScreen(ctx, state, time, false);
   // dim the real final board to ~35% brightness with a dark overlay
   ctx.fillStyle = 'rgba(4,8,20,0.58)';
   ctx.fillRect(0, 0, 1280, 800);
@@ -584,6 +586,8 @@ export function drawLossScreen(ctx, state, time = 0) {
     'Your seals were broken by the Sable Postmaster',
     640, 485, `22px ${FONT_FAMILY}`, PALETTE.cream
   );
+
+  art.drawRoundRect(ctx, 342, 572, 596, 112, 22, 'rgba(6,10,24,0.88)', art.rgba(PALETTE.gold, 0.28), 1.5);
 
   drawButton(ctx, BUTTONS.tryAgain, 'Try Again', {
     hovered: hoverButton === 'tryAgain',
